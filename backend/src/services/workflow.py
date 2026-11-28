@@ -7,7 +7,7 @@ from sqlalchemy import and_, or_, select
 from src.config.settings import cache, engine
 from src.constants.workflow import Status
 from src.models.tables import audit, cases, evidence, runs
-from src.services import domain
+from src.services import domain, shifts
 from src.utils.encoding import canonical
 from src.utils.time import utc_time
 
@@ -96,8 +96,13 @@ def review(identity, note, actor):
         raise HTTPException(422, '复核意见不能为空')
     with engine.begin() as conn:
         found(conn, evidence, identity)
+        # Same lock as a handover: whichever transaction gets here first is ordered
+        # first, so this sign-off belongs to exactly the shift that was current when
+        # the sign-off committed. A sign-off never lands in an already sealed shift.
+        shift_id = shifts.assign_shift(conn)
         count = conn.execute(evidence.update().where(evidence.c.id == identity, evidence.c.reviewed_at.is_(None))
-                            .values(review_note=note, reviewer=actor, reviewed_at=utc_time())).rowcount
+                            .values(review_note=note, reviewer=actor, reviewed_at=utc_time(),
+                                    shift_id=shift_id)).rowcount
         if count != 1:
             raise HTTPException(409, '该证据已经复核')
         log(conn, actor, 'review', identity)

@@ -5,7 +5,8 @@ export const topic = {
     "区域委派",
     "抄表工单",
     "权限验签",
-    "差异清单"
+    "差异清单",
+    "班次封签"
   ],
   "algorithm": "构造行级访问矩阵，在 PostgreSQL RLS 中以受限角色核对可见集"
 };

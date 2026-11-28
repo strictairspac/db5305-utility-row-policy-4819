@@ -15,3 +15,13 @@ class CaseForm(BaseModel):
 
 class ReviewForm(BaseModel):
     note: str = Field(min_length=1, max_length=500)
+
+
+class HandoverForm(BaseModel):
+    name: str | None = Field(default=None, max_length=80)
+    request_id: str | None = Field(default=None, max_length=36)
+
+
+class SealVerifyForm(BaseModel):
+    seal: dict[str, Any] | None = None
+    shift_id: int | None = None

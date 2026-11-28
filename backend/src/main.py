@@ -10,16 +10,22 @@ from src.config.settings import engine
 from src.middlewares.request import limit_body, request_headers
 from src.models.tables import schema
 from src.routes.workflow import router
+from src.services import shifts
 
 
 @asynccontextmanager
 async def lifespan(app):
     schema.create_all(engine)
+    shifts.ensure_schema()
     if os.getenv('SEED_DEMO', 'true').lower() == 'true':
         try:
             seed()
         except Exception:
             logging.exception('Demo seeding failed')
+    try:
+        shifts.ensure_state()
+    except Exception:
+        logging.exception('Shift bootstrap failed')
     yield
 
 
